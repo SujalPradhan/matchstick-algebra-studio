@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:04,032
+Every Grade Seven math teacher loves hands-on matchstick algebra.
+
+2
+00:00:04,212 --> 00:00:08,329
+Kids build shapes, spot patterns, and discover rules for themselves.
+
+3
+00:00:08,509 --> 00:00:12,755
+Until a student asks an AI chatbot and gets the answer in two seconds,
+
+4
+00:00:12,935 --> 00:00:14,535
+without touching a single stick.
+
+5
+00:00:14,885 --> 00:00:17,466
+So we built Matchstick Algebra Three-D Studio.
+
+6
+00:00:17,646 --> 00:00:23,129
+On any laptop or phone, students snap wooden matchsticks onto a tactile 3D craft desk,
+
+7
+00:00:23,309 --> 00:00:26,999
+building each figure with their own hands before unlocking the math.
+
+8
+00:00:27,349 --> 00:00:32,149
+To make it truly AI-proof, we swap text questions for 3D spatial traps.
+
+9
+00:00:32,329 --> 00:00:35,871
+Here, an imaginary bot claims three squares need twelve sticks.
+
+10
+00:00:36,051 --> 00:00:40,019
+Kids spot and click the double-counted shared walls right in 3D,
+
+11
+00:00:40,199 --> 00:00:43,783
+then see the pattern split into one anchor stick plus groups of three.
+
+12
+00:00:44,133 --> 00:00:47,375
+Once their hands understand the pattern, the algebra clicks.
+
+13
+00:00:47,555 --> 00:00:50,670
+The table fills in, reveals the constant jump of three,
+
+14
+00:00:50,850 --> 00:00:54,733
+and guides them to build the rule and prove it for figures six and seven.
+
+15
+00:00:55,083 --> 00:00:57,109
+And learning is even better together.
+
+16
+00:00:57,289 --> 00:01:00,148
+With one click, classmates join a live shared desk,
+
+17
+00:01:00,328 --> 00:01:04,573
+or invent a brand-new pattern and send a challenge link for friends to crack.
+
+18
+00:01:04,923 --> 00:01:08,465
+Everything wraps up into a print-ready A4 homework poster,
+
+19
+00:01:08,645 --> 00:01:10,586
+complete with a fun-fact matchbox
+
+20
+00:01:10,766 --> 00:01:14,307
+and a process receipt showing every stick snapped and trap busted.
+
+21
+00:01:14,487 --> 00:01:17,303
+Hands-on algebra, rebuilt for the AI era.
