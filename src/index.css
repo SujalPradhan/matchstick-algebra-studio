@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #faf6ee;
+    color: #1e293b;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  .font-mono-math {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Subtle ivory chart-paper dot grid */
+.chart-paper-bg {
+  background-color: #faf6ee;
+  background-image: radial-gradient(rgba(148, 128, 96, 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Printable A4 Homework Poster formatting */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-poster {
+    box-shadow: none !important;
+    border: 2px solid #cbd5e1 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    page-break-inside: avoid;
+  }
+}
