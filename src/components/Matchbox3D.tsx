@@ -97,7 +97,7 @@ export const Matchbox3D: React.FC<Matchbox3DProps> = ({ isOpen, onToggle }) => {
       type="button"
       onClick={onToggle}
       title="Click to slide open the 3D Blender Matchbox!"
-      className="group relative w-full h-40 rounded-xl overflow-hidden border-2 border-amber-300/80 bg-[#faf6ee] hover:border-amber-500 transition cursor-pointer shadow-sm"
+      className="group relative w-full h-28 sm:h-32 rounded-xl overflow-hidden border-2 border-amber-300/80 bg-[#faf6ee] hover:border-amber-500 transition cursor-pointer shadow-sm"
     >
       <div ref={mountRef} className="w-full h-full" />
       <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800/85 text-amber-100 group-hover:bg-amber-600 transition">

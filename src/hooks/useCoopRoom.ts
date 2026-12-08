@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Peer, { type DataConnection } from 'peerjs';
-import type { Point2D, StickSegment } from '../types/homework';
+import type { Point2D } from '../types/homework';
 
 const ROOM_PREFIX = 'matchstick-lab-v1-';
 
 export interface CoopMessage {
-  type: 'sync_sticks' | 'pointer' | 'reaction' | 'hello';
+  type: 'sync_step' | 'pointer' | 'reaction' | 'hello';
   sender: string;
   color: string;
   patternId?: string;
   figureN?: number;
-  placedIds?: string[];
-  customSegments?: StickSegment[];
   pointer?: Point2D;
   reaction?: string;
 }
@@ -107,7 +105,7 @@ export function useCoopRoom(
             ...prev,
             lastReaction: { sender: msg.sender, text: msg.reaction!, color: msg.color },
           }));
-        } else if (msg.type === 'sync_sticks') {
+        } else if (msg.type === 'sync_step') {
           onSyncRef.current(msg);
         }
       });

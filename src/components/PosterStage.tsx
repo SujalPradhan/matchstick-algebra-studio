@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Printer, ShieldCheck, Users, Sparkles } from 'lucide-react';
+import { Printer, Users, Sparkles, CheckCircle2 } from 'lucide-react';
 import { getPatternById } from '../data/patterns';
-import type { CraftReceipt, CustomPatternSpec, PatternDefinition, StickSegment } from '../types/homework';
+import type { CustomPatternSpec, LessonProgress, PatternDefinition, StickSegment } from '../types/homework';
 import { Matchbox3D } from './Matchbox3D';
 import { buildCustomFigure } from './CreatorStage';
 
@@ -10,14 +10,14 @@ interface PosterStageProps {
   classSection: string;
   onUpdateStudent: (name: string, section: string) => void;
   patternId: PatternDefinition['id'];
-  receipt: CraftReceipt;
+  progress: LessonProgress;
   customPattern: CustomPatternSpec | null;
 }
 
 const MiniMatchstickSVG: React.FC<{ segments: StickSegment[]; width?: number; height?: number }> = ({
   segments,
-  width = 135,
-  height = 85,
+  width = 120,
+  height = 74,
 }) => {
   if (segments.length === 0) return null;
   let minX = Infinity;
@@ -39,7 +39,7 @@ const MiniMatchstickSVG: React.FC<{ segments: StickSegment[]; width?: number; he
       width={width}
       height={height}
       viewBox={`${minX - pad} ${-(maxY + pad)} ${vbW} ${vbH}`}
-      className="mx-auto overflow-visible"
+      className="mx-auto w-full max-w-[120px] overflow-visible"
     >
       {segments.map((s) => {
         const x1 = s.a.x;
@@ -72,16 +72,14 @@ export const PosterStage: React.FC<PosterStageProps> = ({
   classSection,
   onUpdateStudent,
   patternId,
-  receipt,
+  progress,
   customPattern,
 }) => {
   const pattern = getPatternById(patternId);
   const [matchboxOpen, setMatchboxOpen] = useState(false);
 
-  const proof = receipt.rulesProven[patternId];
-  const builtCount = (receipt.labBuiltFigures[patternId] || []).length;
-  const trapOk = !!receipt.trapsCleared[patternId];
-  const clusterOk = !!receipt.clustersTagged[patternId];
+  const solved = progress.solvedRules[patternId]?.ruleCompleted;
+  const highestN = progress.exploredPatterns[patternId] || 1;
 
   return (
     <div className="space-y-5">
@@ -115,23 +113,22 @@ export const PosterStage: React.FC<PosterStageProps> = ({
           onClick={() => window.print()}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition cursor-pointer shadow-sm"
         >
-          <Printer className="w-4 h-4" /> Print / Save A4 Homework PDF
+          <Printer className="w-4 h-4" /> Print / Save Homework Sheet
         </button>
       </div>
 
-      {/* Printable A4 Chart Paper Poster */}
+      {/* Printable A4 Chart Paper Sheet */}
       <div className="print-poster mx-auto max-w-4xl bg-[#FAF6EE] rounded-3xl border-4 border-amber-300/80 shadow-lg p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
-        {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-amber-300/70 pb-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-teal-700">
               Grade VII Mathematics · Exploring Algebra
             </p>
-            <h1 className="font-display text-3xl md:text-4xl font-bold text-slate-800 mt-0.5">
+            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 mt-0.5">
               Algebraic Patterns using Matchsticks
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              Featured Pattern: <strong className="text-slate-900">{pattern.name}</strong>
+              Pattern Studied: <strong className="text-slate-900">{pattern.name}</strong>
             </p>
           </div>
           <div className="text-right text-sm font-semibold text-slate-700 bg-white/80 px-4 py-2 rounded-2xl border border-amber-200">
@@ -140,7 +137,6 @@ export const PosterStage: React.FC<PosterStageProps> = ({
           </div>
         </div>
 
-        {/* Figures 1-5 Diagram Row */}
         <div>
           <h2 className="font-display text-lg font-bold text-slate-800 mb-3">
             1. Sequential Figures (n = 1 to 5)
@@ -153,7 +149,7 @@ export const PosterStage: React.FC<PosterStageProps> = ({
               >
                 <span className="text-xs font-bold text-teal-700">Figure {n}</span>
                 <div className="py-2">
-                  <MiniMatchstickSVG segments={pattern.buildFigure(n)} width={120} height={74} />
+                  <MiniMatchstickSVG segments={pattern.buildFigure(n)} width={120} height={70} />
                 </div>
                 <span className="text-xs font-mono-math font-bold text-slate-700">
                   M = {pattern.d * n + pattern.c}
@@ -163,11 +159,10 @@ export const PosterStage: React.FC<PosterStageProps> = ({
           </div>
         </div>
 
-        {/* Table + Interactive 3D Matchbox Fun Fact */}
         <div className="grid md:grid-cols-3 gap-5 items-stretch">
           <div className="md:col-span-2 bg-white rounded-2xl border border-amber-200 p-4 space-y-3">
             <h2 className="font-display text-lg font-bold text-slate-800">
-              2. Observation Table, Rule & Proof
+              2. Observation Table & Rule
             </h2>
             <table className="w-full border-collapse text-center text-sm">
               <thead>
@@ -196,52 +191,43 @@ export const PosterStage: React.FC<PosterStageProps> = ({
 
             <div className="grid sm:grid-cols-2 gap-3 text-sm pt-1">
               <div className="p-3 rounded-xl bg-teal-50 border border-teal-200">
-                <p className="text-xs font-bold uppercase text-teal-700">Generalized Rule</p>
+                <p className="text-xs font-bold uppercase text-teal-700">Pattern Rule</p>
                 <p className="font-mono-math text-xl font-bold text-slate-900 mt-0.5">
                   M = {pattern.d}n + {pattern.c}
                 </p>
-                <p className="text-xs text-slate-700 mt-1">
-                  {proof?.wordRule || pattern.wordRuleHint}
-                </p>
+                <p className="text-xs text-slate-700 mt-1">{pattern.wordRuleHint}</p>
               </div>
               <div className="p-3 rounded-xl bg-violet-50 border border-violet-200">
-                <p className="text-xs font-bold uppercase text-violet-700">Verification (n = 6, 7)</p>
+                <p className="text-xs font-bold uppercase text-violet-700">Checking n = 6 & 7</p>
                 <p className="font-mono-math text-xs text-slate-800 mt-1">
-                  n = 6 → {pattern.d}×6 + {pattern.c} = <strong>{pattern.d * 6 + pattern.c}</strong> (diff = +{pattern.d})
+                  n = 6 → {pattern.d}×6 + {pattern.c} = <strong>{pattern.d * 6 + pattern.c}</strong>
                 </p>
                 <p className="font-mono-math text-xs text-slate-800 mt-1">
-                  n = 7 → {pattern.d}×7 + {pattern.c} = <strong>{pattern.d * 7 + pattern.c}</strong> (diff = +{pattern.d})
+                  n = 7 → {pattern.d}×7 + {pattern.c} = <strong>{pattern.d * 7 + pattern.c}</strong>
                 </p>
               </div>
             </div>
           </div>
 
-          {/* 3D Blender Matchbox Fun Fact Flap */}
+          {/* 3D Matchbox Fun Fact */}
           <div className="bg-white rounded-2xl border-2 border-amber-300 p-3.5 flex flex-col justify-between space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-display font-bold text-sm text-amber-900 flex items-center gap-1">
-                <Sparkles className="w-4 h-4 text-amber-500" /> Fun Fact Matchbox!
-              </span>
-            </div>
+            <span className="font-display font-bold text-sm text-amber-900 flex items-center gap-1">
+              <Sparkles className="w-4 h-4 text-amber-500" /> Fun Fact Matchbox!
+            </span>
             <div className="no-print">
               <Matchbox3D isOpen={matchboxOpen} onToggle={() => setMatchboxOpen((o) => !o)} />
             </div>
-            <div
-              className={`text-xs leading-relaxed p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-slate-700 transition-all ${
-                matchboxOpen ? 'ring-2 ring-amber-400' : ''
-              }`}
-            >
+            <div className="text-xs leading-relaxed p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-slate-700">
               {pattern.funFact}
             </div>
           </div>
         </div>
 
-        {/* Custom Invented Pattern (if created) */}
         {customPattern && (
           <div className="bg-white rounded-2xl border border-amber-200 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold text-slate-800">
-                3. My Original Pattern: "{customPattern.title}"
+                3. My Own Pattern: "{customPattern.title}"
               </h2>
               <span className="font-mono-math text-sm font-bold px-3 py-0.5 rounded-full bg-amber-100 text-amber-900">
                 Rule: M = {customPattern.d}n {customPattern.c >= 0 ? `+ ${customPattern.c}` : `- ${Math.abs(customPattern.c)}`}
@@ -253,7 +239,7 @@ export const PosterStage: React.FC<PosterStageProps> = ({
                 return (
                   <div key={n} className="rounded-xl bg-[#faf6ee] border border-amber-200 p-2 text-center">
                     <span className="text-[11px] font-bold text-slate-600">Figure {n} ({segs.length} sticks)</span>
-                    <MiniMatchstickSVG segments={segs} width={120} height={66} />
+                    <MiniMatchstickSVG segments={segs} width={120} height={62} />
                   </div>
                 );
               })}
@@ -261,24 +247,18 @@ export const PosterStage: React.FC<PosterStageProps> = ({
           </div>
         )}
 
-        {/* AI-Proof Craft Process Receipt */}
-        <div className="bg-slate-800 text-amber-50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        {/* Friendly Activity Footer */}
+        <div className="bg-white rounded-2xl border border-amber-200 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-            <div>
-              <p className="font-bold text-sm">AI-Proof Craft Process Receipt</p>
-              <p className="text-slate-300">
-                3D Matchsticks Snapped: <strong>{receipt.totalSnaps}</strong> · Figures Built:{' '}
-                <strong>{builtCount}/5</strong> · Double-Count Trap:{' '}
-                <strong>{trapOk ? 'Busted ✓' : 'Pending'}</strong> · Clusters:{' '}
-                <strong>{clusterOk ? 'Explored ✓' : 'Pending'}</strong> · Proof:{' '}
-                <strong>{proof ? 'Verified ✓' : 'Pending'}</strong>
-              </p>
-            </div>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>
+              Explored up to <strong>Figure {highestN}</strong> · Fig 6 & 7 check:{' '}
+              <strong>{solved ? 'Completed ✓' : 'In progress'}</strong>
+            </span>
           </div>
-          {receipt.coopPartners.length > 0 && (
+          {progress.coopPartners.length > 0 && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-700 text-white font-bold">
-              <Users className="w-3.5 h-3.5" /> Co-op with {receipt.coopPartners.join(', ')}
+              <Users className="w-3.5 h-3.5" /> Worked with {progress.coopPartners.join(', ')}
             </span>
           )}
         </div>

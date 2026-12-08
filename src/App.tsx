@@ -1,40 +1,36 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Box,
-  Calculator,
   FileText,
   RotateCcw,
+  Sparkles,
   Users,
   Volume2,
   VolumeX,
   Wand2,
 } from 'lucide-react';
 import type {
-  CraftReceipt,
   CustomPatternSpec,
+  LessonProgress,
   PatternDefinition,
   Point2D,
   StageId,
 } from './types/homework';
-import { getPatternById } from './data/patterns';
-import { LabStage } from './components/LabStage';
-import { ProofStage } from './components/ProofStage';
+import { ExploreWorkspace } from './components/ExploreWorkspace';
 import { CreatorStage, decodeChallengeHash } from './components/CreatorStage';
 import { PosterStage } from './components/PosterStage';
 import { CoopModal } from './components/CoopModal';
 import { useCoopRoom, type CoopMessage } from './hooks/useCoopRoom';
 import { sound } from './utils/sound';
 
-const STORAGE_KEY = 'matchstick-algebra-studio-v1';
+const STORAGE_KEY = 'matchstick-algebra-studio-v2';
 
 interface SavedHomework {
   studentName: string;
   classSection: string;
   patternId: PatternDefinition['id'];
   figureN: number;
-  placedByFigure: Record<string, string[]>;
   customPattern: CustomPatternSpec | null;
-  receipt: CraftReceipt;
+  progress: LessonProgress;
 }
 
 const DEFAULT_SAVED: SavedHomework = {
@@ -42,17 +38,12 @@ const DEFAULT_SAVED: SavedHomework = {
   classSection: 'Grade VII',
   patternId: 'triangles',
   figureN: 1,
-  placedByFigure: {},
   customPattern: null,
-  receipt: {
-    labBuiltFigures: {},
-    trapsCleared: {},
-    clustersTagged: {},
-    rulesProven: {},
+  progress: {
+    exploredPatterns: { triangles: 1 },
+    solvedRules: {},
     customCreated: false,
     coopPartners: [],
-    totalSnaps: 0,
-    startedAt: new Date().toISOString(),
   },
 };
 
@@ -68,21 +59,19 @@ function loadSaved(): SavedHomework {
 
 export const App: React.FC = () => {
   const [saved, setSaved] = useState<SavedHomework>(loadSaved);
-  const [stage, setStage] = useState<StageId>('lab');
+  const [stage, setStage] = useState<StageId>('learn');
   const [muted, setMuted] = useState(false);
   const [coopOpen, setCoopOpen] = useState(false);
   const [incomingChallenge, setIncomingChallenge] = useState<CustomPatternSpec | null>(() =>
     typeof window !== 'undefined' ? decodeChallengeHash(window.location.hash) : null
   );
 
-  // Persist homework progress locally
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {}
   }, [saved]);
 
-  // Jump straight to Stage 3 if opened via a classmate #challenge=... URL
   useEffect(() => {
     if (incomingChallenge) {
       setStage('create');
@@ -90,17 +79,21 @@ export const App: React.FC = () => {
   }, [incomingChallenge]);
 
   const handleRemoteSync = useCallback((msg: CoopMessage) => {
-    if (msg.type === 'sync_sticks' && msg.patternId && msg.figureN && msg.placedIds) {
-      const figKey = `${msg.patternId}:${msg.figureN}`;
+    if (msg.type === 'sync_step' && msg.patternId && msg.figureN) {
       setSaved((prev) => ({
         ...prev,
-        placedByFigure: {
-          ...prev.placedByFigure,
-          [figKey]: msg.placedIds!,
-        },
-        receipt: {
-          ...prev.receipt,
-          coopPartners: Array.from(new Set([...prev.receipt.coopPartners, msg.sender])),
+        patternId: msg.patternId as PatternDefinition['id'],
+        figureN: msg.figureN!,
+        progress: {
+          ...prev.progress,
+          exploredPatterns: {
+            ...prev.progress.exploredPatterns,
+            [msg.patternId!]: Math.max(
+              prev.progress.exploredPatterns[msg.patternId!] || 1,
+              msg.figureN!
+            ),
+          },
+          coopPartners: Array.from(new Set([...prev.progress.coopPartners, msg.sender])),
         },
       }));
     }
@@ -108,7 +101,6 @@ export const App: React.FC = () => {
 
   const coop = useCoopRoom(saved.studentName || 'Classmate', handleRemoteSync);
 
-  // Auto-join room if ?room=XXXX in URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const room = params.get('room');
@@ -118,53 +110,49 @@ export const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Track connected peers in craft receipt
   useEffect(() => {
     if (coop.state.connectedPeers.length > 0) {
       setSaved((prev) => ({
         ...prev,
-        receipt: {
-          ...prev.receipt,
+        progress: {
+          ...prev.progress,
           coopPartners: Array.from(
-            new Set([...prev.receipt.coopPartners, ...coop.state.connectedPeers])
+            new Set([...prev.progress.coopPartners, ...coop.state.connectedPeers])
           ),
         },
       }));
     }
   }, [coop.state.connectedPeers]);
 
-  const handleUpdatePlaced = (key: string, ids: string[], deltaSnaps = 0) => {
-    const [patId, figStr] = key.split(':');
-    const figN = Number(figStr);
-    const pattern = getPatternById(patId as PatternDefinition['id']);
-    const isComplete = ids.length === pattern.buildFigure(figN).length;
-
-    setSaved((prev) => {
-      const prevBuilt = prev.receipt.labBuiltFigures[patId] || [];
-      const nextBuilt = isComplete
-        ? Array.from(new Set([...prevBuilt, figN])).sort((a, b) => a - b)
-        : prevBuilt.filter((n) => n !== figN);
-
-      return {
-        ...prev,
-        placedByFigure: { ...prev.placedByFigure, [key]: ids },
-        receipt: {
-          ...prev.receipt,
-          totalSnaps: prev.receipt.totalSnaps + deltaSnaps,
-          labBuiltFigures: {
-            ...prev.receipt.labBuiltFigures,
-            [patId]: nextBuilt,
-          },
+  const handleSelectPattern = (id: PatternDefinition['id']) => {
+    setSaved((p) => ({
+      ...p,
+      patternId: id,
+      figureN: 1,
+      progress: {
+        ...p.progress,
+        exploredPatterns: {
+          ...p.progress.exploredPatterns,
+          [id]: Math.max(1, p.progress.exploredPatterns[id] || 1),
         },
-      };
-    });
+      },
+    }));
+    coop.broadcast({ type: 'sync_step', patternId: id, figureN: 1 });
+  };
 
-    coop.broadcast({
-      type: 'sync_sticks',
-      patternId: patId,
-      figureN: figN,
-      placedIds: ids,
-    });
+  const handleChangeFigureN = (n: number) => {
+    setSaved((p) => ({
+      ...p,
+      figureN: n,
+      progress: {
+        ...p.progress,
+        exploredPatterns: {
+          ...p.progress.exploredPatterns,
+          [p.patternId]: Math.max(n, p.progress.exploredPatterns[p.patternId] || 1),
+        },
+      },
+    }));
+    coop.broadcast({ type: 'sync_step', patternId: saved.patternId, figureN: n });
   };
 
   const handlePointerBoard = (pos: Point2D) => {
@@ -181,15 +169,14 @@ export const App: React.FC = () => {
   const handleResetAll = () => {
     if (window.confirm('Start a fresh Matchstick Homework sheet?')) {
       setSaved(DEFAULT_SAVED);
-      setStage('lab');
+      setStage('learn');
     }
   };
 
   const stages: { id: StageId; label: string; shortLabel: string; icon: React.ReactNode }[] = [
-    { id: 'lab', label: '1. 3D Matchstick Lab', shortLabel: '1. 3D Lab', icon: <Box className="w-4 h-4 shrink-0" /> },
-    { id: 'proof', label: '2. Table & Rule Proof', shortLabel: '2. Rule Proof', icon: <Calculator className="w-4 h-4 shrink-0" /> },
-    { id: 'create', label: '3. Invent & Challenge', shortLabel: '3. Invent', icon: <Wand2 className="w-4 h-4 shrink-0" /> },
-    { id: 'poster', label: '4. A4 Poster', shortLabel: '4. A4 Poster', icon: <FileText className="w-4 h-4 shrink-0" /> },
+    { id: 'learn', label: 'Explore Patterns', shortLabel: 'Explore', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
+    { id: 'create', label: 'Create Your Own', shortLabel: 'Create', icon: <Wand2 className="w-4 h-4 shrink-0" /> },
+    { id: 'poster', label: 'Homework Sheet', shortLabel: 'Sheet', icon: <FileText className="w-4 h-4 shrink-0" /> },
   ];
 
   return (
@@ -213,7 +200,7 @@ export const App: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-slate-500 hidden sm:block">
-                Blender 3D Craft Desk · Build, Bust Traps, Prove & Collaborate
+                Build shapes, spot shared edges, and discover the algebra rule
               </p>
             </div>
           </div>
@@ -235,14 +222,14 @@ export const App: React.FC = () => {
               <span className="hidden sm:inline">
                 {coop.state.connectedPeers.length > 0
                   ? `Co-op (${coop.state.roomCode})`
-                  : 'Invite Classmate'}
+                  : 'Work Together'}
               </span>
             </button>
 
             <button
               type="button"
               onClick={toggleMute}
-              title={muted ? 'Unmute wood sounds' : 'Mute wood sounds'}
+              title={muted ? 'Unmute sounds' : 'Mute sounds'}
               className="p-2 rounded-xl bg-white border border-amber-200 text-slate-600 hover:text-slate-900 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -251,7 +238,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleResetAll}
-              title="Reset homework sheet"
+              title="Reset activity"
               className="p-2 rounded-xl bg-white border border-amber-200 text-slate-500 hover:text-rose-600 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
             >
               <RotateCcw className="w-4 h-4" />
@@ -259,8 +246,8 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* 4-Stage Stepper Tabs (2x2 clean grid on mobile, row on desktop) */}
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 grid grid-cols-2 sm:flex gap-1.5 sm:gap-2">
+        {/* Clean 3-Tab Switcher */}
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 grid grid-cols-3 sm:flex gap-1.5 sm:gap-2">
           {stages.map((s) => {
             const active = stage === s.id;
             return (
@@ -268,7 +255,7 @@ export const App: React.FC = () => {
                 key={s.id}
                 type="button"
                 onClick={() => setStage(s.id)}
-                className={`inline-flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs md:text-sm font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`inline-flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs md:text-sm font-bold whitespace-nowrap transition cursor-pointer ${
                   active
                     ? 'bg-slate-800 text-white shadow-xs'
                     : 'bg-white/80 text-slate-600 border border-amber-200 hover:bg-white'
@@ -297,57 +284,29 @@ export const App: React.FC = () => {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
-        {stage === 'lab' && (
-          <LabStage
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4">
+        {stage === 'learn' && (
+          <ExploreWorkspace
+            key={saved.patternId}
             patternId={saved.patternId}
-            onSelectPattern={(id) => setSaved((p) => ({ ...p, patternId: id, figureN: 1 }))}
+            onSelectPattern={handleSelectPattern}
             figureN={saved.figureN}
-            onSelectFigure={(n) => setSaved((p) => ({ ...p, figureN: n }))}
-            placedByFigure={saved.placedByFigure}
-            onUpdatePlaced={handleUpdatePlaced}
-            trapsCleared={saved.receipt.trapsCleared}
-            onClearTrap={(patId) =>
+            onChangeFigureN={handleChangeFigureN}
+            progress={saved.progress}
+            onSaveCheck={(patId, n6Guess, n7Guess, completed) =>
               setSaved((p) => ({
                 ...p,
-                receipt: {
-                  ...p.receipt,
-                  trapsCleared: { ...p.receipt.trapsCleared, [patId]: true },
-                },
-              }))
-            }
-            clustersTagged={saved.receipt.clustersTagged}
-            onTagCluster={(patId) =>
-              setSaved((p) => ({
-                ...p,
-                receipt: {
-                  ...p.receipt,
-                  clustersTagged: { ...p.receipt.clustersTagged, [patId]: true },
+                progress: {
+                  ...p.progress,
+                  solvedRules: {
+                    ...p.progress.solvedRules,
+                    [patId]: { n6Guess, n7Guess, ruleCompleted: completed },
+                  },
                 },
               }))
             }
             onPointerMoveBoard={handlePointerBoard}
             partnerCursors={coop.state.partnerCursor ? [coop.state.partnerCursor] : []}
-            onGoToProof={() => setStage('proof')}
-          />
-        )}
-
-        {stage === 'proof' && (
-          <ProofStage
-            key={saved.patternId}
-            patternId={saved.patternId}
-            placedByFigure={saved.placedByFigure}
-            rulesProven={saved.receipt.rulesProven}
-            onSaveProof={(patId, proof) =>
-              setSaved((p) => ({
-                ...p,
-                receipt: {
-                  ...p.receipt,
-                  rulesProven: { ...p.receipt.rulesProven, [patId]: proof },
-                },
-              }))
-            }
-            onGoToCreate={() => setStage('create')}
           />
         )}
 
@@ -360,7 +319,7 @@ export const App: React.FC = () => {
               setSaved((p) => ({
                 ...p,
                 customPattern: spec,
-                receipt: { ...p.receipt, customCreated: true },
+                progress: { ...p.progress, customCreated: true },
               }))
             }
             onClearIncomingChallenge={() => {
@@ -379,7 +338,7 @@ export const App: React.FC = () => {
               setSaved((p) => ({ ...p, studentName: name, classSection: section }))
             }
             patternId={saved.patternId}
-            receipt={saved.receipt}
+            progress={saved.progress}
             customPattern={saved.customPattern}
           />
         )}

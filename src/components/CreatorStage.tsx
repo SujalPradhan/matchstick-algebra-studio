@@ -192,7 +192,7 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
     navigator.clipboard?.writeText(url).then(() => {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 3000);
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   // Solve incoming classmate challenge view
@@ -250,25 +250,23 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
               key={n}
               type="button"
               onClick={() => setChallengeN(n)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                challengeN === n
-                  ? 'bg-violet-700 text-white'
-                  : 'bg-[#faf6ee] border border-amber-200 text-slate-700'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${challengeN === n
+                ? 'bg-violet-700 text-white'
+                : 'bg-[#faf6ee] border border-amber-200 text-slate-700'
+                }`}
             >
               View Figure {n} ({chCounts[n - 1]} sticks)
             </button>
           ))}
         </div>
 
-        <MatchstickBoard3D placedSegments={chSegs} highlightMode="cluster" heightClass="h-[360px]" />
+        <MatchstickBoard3D placedSegments={chSegs} highlightMode="formula" heightClass="h-[300px] sm:h-[360px]" />
 
         <div className="grid sm:grid-cols-4 gap-3 items-end bg-[#faf6ee] p-4 rounded-2xl border border-amber-200">
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1">Growth (d)</label>
             <input
               type="number"
-              inputMode="numeric"
               value={guessD}
               onChange={(e) => setGuessD(e.target.value)}
               placeholder="?"
@@ -279,7 +277,6 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
             <label className="block text-xs font-bold text-slate-600 mb-1">Anchor (c)</label>
             <input
               type="number"
-              inputMode="numeric"
               value={guessC}
               onChange={(e) => setGuessC(e.target.value)}
               placeholder="?"
@@ -290,7 +287,6 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
             <label className="block text-xs font-bold text-slate-600 mb-1">Sticks for n = 6</label>
             <input
               type="number"
-              inputMode="numeric"
               value={guessN6}
               onChange={(e) => setGuessN6(e.target.value)}
               placeholder="?"
@@ -321,13 +317,13 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700">
-              <Wand2 className="w-3.5 h-3.5" /> AI-Proof Original Creation
+              <Wand2 className="w-3.5 h-3.5" /> Pattern Sandbox
             </div>
             <h2 className="font-display text-xl font-bold text-slate-800">
-              Invent Your Own Matchstick Pattern & Challenge a Friend
+              Create Your Own Matchstick Pattern
             </h2>
             <p className="text-xs md:text-sm text-slate-600">
-              Tap any two neighboring brass pegs in Figure 1 to add/remove a matchstick, then preview how your pattern grows!
+              Tap any two neighboring brass pegs in Figure 1 to place or remove a stick, then preview how it grows!
             </p>
           </div>
           <button
@@ -381,11 +377,10 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
                     setSelectedPeg(null);
                     setPreviewN(n);
                   }}
-                  className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
-                    previewN === n
-                      ? 'bg-slate-800 text-white'
-                      : 'bg-[#faf6ee] border border-amber-200 text-slate-700'
-                  }`}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${previewN === n
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-[#faf6ee] border border-amber-200 text-slate-700'
+                    }`}
                 >
                   {n === 1 ? 'Edit Fig 1' : `Fig ${n} (${counts[n - 1]})`}
                 </button>
@@ -399,8 +394,8 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
           pegs={previewN === 1 ? GRID_PEGS : undefined}
           selectedPeg={previewN === 1 ? selectedPeg : null}
           onPegClick={previewN === 1 ? handlePegClick : undefined}
-          highlightMode={previewN === 1 ? 'natural' : 'cluster'}
-          heightClass="h-[380px]"
+          highlightMode={previewN === 1 ? 'natural' : 'formula'}
+          heightClass="h-[300px] sm:h-[360px]"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-[#faf6ee] border border-amber-200">
@@ -425,12 +420,12 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={!isLinearPattern}
               onClick={handleSaveAndShare}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-teal-700 text-white text-sm font-bold hover:bg-teal-800 disabled:opacity-40 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold hover:bg-teal-800 disabled:opacity-40 transition cursor-pointer"
             >
               {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
               {copiedLink ? 'Challenge Link Copied!' : 'Save & Copy Challenge Link'}
@@ -438,9 +433,9 @@ export const CreatorStage: React.FC<CreatorStageProps> = ({
             <button
               type="button"
               onClick={onGoToPoster}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition cursor-pointer"
             >
-              Next: A4 Homework Poster <ArrowRight className="w-4 h-4" />
+              Next: Homework Sheet <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>

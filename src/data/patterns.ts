@@ -42,12 +42,14 @@ function dedupeSegments(list: StickSegment[]): StickSegment[] {
 export const PATTERNS: PatternDefinition[] = [
   {
     id: 'triangles',
-    name: 'Triangle Path',
-    subtitle: 'Alternating equilateral triangles (M = 2n + 1)',
+    name: 'Triangles',
+    singularName: 'triangle',
+    subtitle: 'Add 2 sticks each time',
     badgeColor: '#D9483B',
+    separateCount: 3,
     d: 2,
     c: 1,
-    wordRuleHint: 'Start with 1 slant anchor stick, then add 2 new sticks for every triangle.',
+    wordRuleHint: 'Start with 1 anchor stick, then add 2 new sticks for every triangle.',
     funFact:
       'John Walker invented the first friction matchstick by accident in 1826 when he scraped a chemical-coated stick across his hearth and it burst into flames!',
     buildFigure: (n: number) => {
@@ -65,21 +67,32 @@ export const PATTERNS: PatternDefinition[] = [
       }
       return dedupeSegments(list);
     },
-    sharedTrapIdsForFig3: () => [
-      makeSegmentId({ x: 0.5, y: roundCoord(H) }, { x: 1, y: 0 }),
-      makeSegmentId({ x: 1, y: 0 }, { x: 1.5, y: roundCoord(H) }),
-    ],
+    getSharedEdgeIds: (n: number) => {
+      const shared: string[] = [];
+      for (let i = 1; i < n; i++) {
+        if (i % 2 === 1) {
+          const x0 = (i - 1) * 0.5;
+          shared.push(makeSegmentId({ x: roundCoord(x0 + 0.5), y: roundCoord(H) }, { x: roundCoord(x0 + 1), y: 0 }));
+        } else {
+          const x0 = i * 0.5 - 0.5;
+          shared.push(makeSegmentId({ x: roundCoord(x0 + 0.5), y: 0 }, { x: roundCoord(x0 + 1), y: roundCoord(H) }));
+        }
+      }
+      return shared;
+    },
   },
   {
     id: 'squares',
-    name: 'Square Path',
-    subtitle: 'Side-by-side squares sharing vertical walls (M = 3n + 1)',
+    name: 'Squares',
+    singularName: 'square',
+    subtitle: 'Add 3 sticks each time',
     badgeColor: '#0D948A',
+    separateCount: 4,
     d: 3,
     c: 1,
-    wordRuleHint: 'Start with 1 left wall stick, then add a 3-stick C-shape for every square.',
+    wordRuleHint: 'Start with 1 left wall stick, then add 3 sticks (top, bottom, right) for every square.',
     funFact:
-      'Why are matchboxes rectangular? Because early matchmakers needed a sliding cardboard sleeve with a rough red-phosphorus striker strip only on the outside!',
+      'Why are matchboxes rectangular? Because early matchmakers needed a sliding cardboard sleeve with a rough striker strip only on the outside!',
     buildFigure: (n: number) => {
       const list: StickSegment[] = [seg(0, 0, 0, 1, 'anchor', 1)];
       for (let i = 1; i <= n; i++) {
@@ -90,16 +103,21 @@ export const PATTERNS: PatternDefinition[] = [
       }
       return dedupeSegments(list);
     },
-    sharedTrapIdsForFig3: () => [
-      makeSegmentId({ x: 1, y: 0 }, { x: 1, y: 1 }),
-      makeSegmentId({ x: 2, y: 0 }, { x: 2, y: 1 }),
-    ],
+    getSharedEdgeIds: (n: number) => {
+      const shared: string[] = [];
+      for (let i = 1; i < n; i++) {
+        shared.push(makeSegmentId({ x: i, y: 0 }, { x: i, y: 1 }));
+      }
+      return shared;
+    },
   },
   {
     id: 'hexagons',
-    name: 'Honeycomb Hexagons',
-    subtitle: 'Staggered hexagon chain (M = 5n + 1)',
+    name: 'Hexagons',
+    singularName: 'hexagon',
+    subtitle: 'Add 5 sticks each time',
     badgeColor: '#D97706',
+    separateCount: 6,
     d: 5,
     c: 1,
     wordRuleHint: 'Start with 1 outer left edge, then add 5 sticks per hexagon.',
@@ -119,7 +137,6 @@ export const PATTERNS: PatternDefinition[] = [
           { x: cx + 0.5, y: cy - H },
         ];
         if (i === 1) {
-          // Far-left edge is the single anchor (+1)
           list.push(seg(v[2].x, v[2].y, v[3].x, v[3].y, 'anchor', 1));
           list.push(seg(v[1].x, v[1].y, v[2].x, v[2].y, 'growth', 1));
           list.push(seg(v[0].x, v[0].y, v[1].x, v[1].y, 'growth', 1));
@@ -136,21 +153,36 @@ export const PATTERNS: PatternDefinition[] = [
       }
       return dedupeSegments(list);
     },
-    sharedTrapIdsForFig3: () => [
-      makeSegmentId({ x: 2, y: roundCoord(H) }, { x: 1.5, y: 0 }),
-      makeSegmentId({ x: 3, y: roundCoord(H) }, { x: 3.5, y: 0 }),
-    ],
+    getSharedEdgeIds: (n: number) => {
+      const shared: string[] = [];
+      for (let i = 1; i < n; i++) {
+        const cx = 1 + (i - 1) * 1.5;
+        const cy = i % 2 === 1 ? H : 0;
+        if (i % 2 === 1) {
+          shared.push(
+            makeSegmentId({ x: roundCoord(cx + 1), y: roundCoord(cy) }, { x: roundCoord(cx + 0.5), y: roundCoord(cy - H) })
+          );
+        } else {
+          shared.push(
+            makeSegmentId({ x: roundCoord(cx + 1), y: roundCoord(cy) }, { x: roundCoord(cx + 0.5), y: roundCoord(cy + H) })
+          );
+        }
+      }
+      return shared;
+    },
   },
   {
     id: 'houses',
-    name: 'Row of Houses',
-    subtitle: 'Squares topped with pitched roofs (M = 5n + 1)',
+    name: 'Houses',
+    singularName: 'house',
+    subtitle: 'Add 5 sticks each time',
     badgeColor: '#7C3AED',
+    separateCount: 6,
     d: 5,
     c: 1,
-    wordRuleHint: 'Start with 1 left house wall, then add 5 sticks (floor, ceiling, wall, 2 roof slopes) per house.',
+    wordRuleHint: 'Start with 1 left house wall, then add 5 sticks (floor, ceiling, right wall, 2 roof slopes) per house.',
     funFact:
-      'Wait—a single house looks like 4 + 3 = 7 sticks, right? No! Because the roof and room share the ceiling stick, 1 house takes only 6 sticks!',
+      'A single house looks like a 4-stick square plus a 3-stick triangle—7 sticks! Because they share the ceiling stick, 1 house takes only 6 sticks!',
     buildFigure: (n: number) => {
       const list: StickSegment[] = [seg(0, 0, 0, 1, 'anchor', 1)];
       for (let i = 1; i <= n; i++) {
@@ -163,10 +195,13 @@ export const PATTERNS: PatternDefinition[] = [
       }
       return dedupeSegments(list);
     },
-    sharedTrapIdsForFig3: () => [
-      makeSegmentId({ x: 1, y: 0 }, { x: 1, y: 1 }),
-      makeSegmentId({ x: 2, y: 0 }, { x: 2, y: 1 }),
-    ],
+    getSharedEdgeIds: (n: number) => {
+      const shared: string[] = [];
+      for (let i = 1; i < n; i++) {
+        shared.push(makeSegmentId({ x: i, y: 0 }, { x: i, y: 1 }));
+      }
+      return shared;
+    },
   },
 ];
 
